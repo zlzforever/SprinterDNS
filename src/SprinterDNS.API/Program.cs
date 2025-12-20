@@ -23,8 +23,10 @@ public static class Program
 
         var app = builder.Build();
         app.MapGet("/info", Apis.GetInfo);
+        app.MapGet("/ip", Apis.GetIp);
         app.MapGet("/update", Apis.Update);
 
         app.Run();
+        Console.WriteLine("Bye!");
     }
 }

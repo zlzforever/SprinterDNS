@@ -1,15 +1,31 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using Serilog;
 using SprinterDNS.API.Providers;
 
 namespace SprinterDNS.API;
 
 public class Apis
 {
+    public static async Task GetIp([FromServices] IHttpContextAccessor httpContextAccessor,
+        [FromServices] ILogger<Apis> logger)
+    {
+        var context = httpContextAccessor.HttpContext;
+        if (context == null)
+        {
+            logger.LogError("HttpContext is null");
+            return;
+        }
+
+        var ip = Utils.GetIp(context);
+        logger.LogInformation("{Url}, query ip info", context.Request.GetDisplayUrl());
+        context.Response.StatusCode = 200;
+        await context.Response.WriteAsync(ip, Encoding.UTF8);
+    }
+
     public static async Task GetInfo([FromQuery, StringLength(200)] string hostname,
         [FromQuery, StringLength(200)] string domain,
         [FromHeader(Name = "Authorization"), StringLength(32)]
@@ -21,7 +37,7 @@ public class Apis
         var context = httpContextAccessor.HttpContext;
         if (context == null)
         {
-            Log.Logger.Error("HttpContext is null");
+            logger.LogError("HttpContext is null");
             return;
         }
 
@@ -37,7 +53,7 @@ public class Apis
         if (string.IsNullOrEmpty(salt))
         {
             context.Response.StatusCode = 500;
-            Log.Logger.Error("{Url}, SecurityKey is null or empty", context.Request.GetDisplayUrl());
+            logger.LogError("{Url}, SecurityKey is null or empty", context.Request.GetDisplayUrl());
             return;
         }
 
@@ -55,7 +71,7 @@ public class Apis
         var context = httpContextAccessor.HttpContext;
         if (context == null)
         {
-            Log.Logger.Error("HttpContext is null");
+            logger.LogError("HttpContext is null");
             return;
         }
 
@@ -85,7 +101,7 @@ public class Apis
         if (string.IsNullOrEmpty(salt))
         {
             context.Response.StatusCode = 500;
-            Log.Logger.Error("{Url}, SecuritySalt is null or empty", context.Request.GetDisplayUrl());
+            logger.LogError("{Url}, SecuritySalt is null or empty", context.Request.GetDisplayUrl());
             return;
         }
 
@@ -101,7 +117,7 @@ public class Apis
         if (string.IsNullOrEmpty(ip))
         {
             context.Response.StatusCode = 500;
-            Log.Logger.Error("{Url}, IP is null or empty", context.Request.GetDisplayUrl());
+            logger.LogError("{Url}, IP is null or empty", context.Request.GetDisplayUrl());
             return;
         }
 
