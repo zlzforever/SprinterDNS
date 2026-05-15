@@ -19,7 +19,12 @@ public class AliyunDnsProvider : IDnsProvider
         // Initiate the request and get the response
         var response = client.GetAcsResponse(request);
 
-        return response.DomainRecords?.Select(x => new SubDomainRecord
+        if (response.DomainRecords == null)
+        {
+            return new List<SubDomainRecord>();
+        }
+
+        return response.DomainRecords.Select(x => new SubDomainRecord
         {
             Id = x.RecordId,
             Value = x._Value,

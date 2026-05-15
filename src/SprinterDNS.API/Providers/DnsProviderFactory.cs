@@ -9,7 +9,7 @@ public class DnsProviderFactory(IServiceProvider serviceProvider)
         return provider switch
         {
             "aliyun" => serviceProvider.GetRequiredService<AliyunDnsProvider>(),
-            _ => null
+            _ => throw new NotSupportedException($"DNS provider '{provider}' is not supported")
         };
     }
 }

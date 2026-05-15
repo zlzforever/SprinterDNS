@@ -2,6 +2,6 @@ namespace SprinterDNS.API.Providers;
 
 public class SubDomainRecord
 {
-    public string Id { get; set; }
-    public string Value { get; set; }
+    public required string Id { get; set; }
+    public required string Value { get; set; }
 }

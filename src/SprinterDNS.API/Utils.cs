@@ -22,7 +22,7 @@ public static class Utils
             }
             else
             {
-                return null;
+                return string.Empty;
             }
         }
 

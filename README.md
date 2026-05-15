@@ -88,7 +88,7 @@ appsettings.json
 
 ```shell
 curl --location --request GET 'http://ddns.xxx.com/info?domain=a.com&hostname=bbb' \
---header 'Authorization: D8C930B45510D41EA59010DC595A840F'
+--header 'Authorization: h4l3w7c0p1x7s8m4m5e7j7g2h3u4z2m4'
 ```
 
 ```json

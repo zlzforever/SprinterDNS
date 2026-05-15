@@ -8,10 +8,10 @@ using SprinterDNS.API.Providers;
 
 namespace SprinterDNS.API;
 
-public class Apis
+public class DnsApiHandlers
 {
     public static async Task GetIp([FromServices] IHttpContextAccessor httpContextAccessor,
-        [FromServices] ILogger<Apis> logger)
+        [FromServices] ILogger<DnsApiHandlers> logger)
     {
         var context = httpContextAccessor.HttpContext;
         if (context == null)
@@ -21,23 +21,39 @@ public class Apis
         }
 
         var ip = Utils.GetIp(context);
+        if (string.IsNullOrEmpty(ip))
+        {
+            context.Response.StatusCode = 500;
+            await context.Response.WriteAsync("unable to determine IP");
+            logger.LogError("{Url}, IP is null or empty", context.Request.GetDisplayUrl());
+            return;
+        }
+
         logger.LogInformation("{Url}, query ip info", context.Request.GetDisplayUrl());
         context.Response.StatusCode = 200;
         await context.Response.WriteAsync(ip, Encoding.UTF8);
     }
 
-    public static async Task GetInfo([FromQuery, StringLength(200)] string hostname,
-        [FromQuery, StringLength(200)] string domain,
+    public static async Task GetInfo([FromQuery, StringLength(200), Required] string hostname,
+        [FromQuery, StringLength(200), Required]
+        string domain,
         [FromHeader(Name = "Authorization"), StringLength(32)]
         string token,
         [FromServices] IOptionsMonitor<SecurityOptions> securityOptionsMonitor,
         [FromServices] IHttpContextAccessor httpContextAccessor,
-        [FromServices] ILogger<Apis> logger)
+        [FromServices] ILogger<DnsApiHandlers> logger)
     {
         var context = httpContextAccessor.HttpContext;
         if (context == null)
         {
             logger.LogError("HttpContext is null");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(hostname) || string.IsNullOrWhiteSpace(domain))
+        {
+            context.Response.StatusCode = 400;
+            await context.Response.WriteAsync("hostname and domain are required");
             return;
         }
 
@@ -65,8 +81,10 @@ public class Apis
         [FromQuery, StringLength(200)] string hostname,
         [FromQuery, StringLength(200)] string domain,
         [FromQuery, StringLength(32)] string token,
+        [FromServices] IOptionsMonitor<SecurityOptions> securityOptionsMonitor,
         [FromServices] IOptionsMonitor<DomainOptions> domainOptionsMonitor,
-        [FromServices] IHttpContextAccessor httpContextAccessor, [FromServices] ILogger<Apis> logger)
+        [FromServices] IHttpContextAccessor httpContextAccessor, [FromServices] ILogger<DnsApiHandlers> logger,
+        [FromServices] DnsProviderFactory providerFactory)
     {
         var context = httpContextAccessor.HttpContext;
         if (context == null)
@@ -96,8 +114,7 @@ public class Apis
             return;
         }
 
-        var configuration = context.RequestServices.GetRequiredService<IConfiguration>();
-        var salt = configuration["SecurityKey"];
+        var salt = securityOptionsMonitor.CurrentValue.SecurityKey;
         if (string.IsNullOrEmpty(salt))
         {
             context.Response.StatusCode = 500;
@@ -150,15 +167,8 @@ public class Apis
             return;
         }
 
-        var providerFactory = context.RequestServices.GetRequiredService<DnsProviderFactory>();
-        var provider = providerFactory.Create(config.Provider);
-        if (provider == null)
-        {
-            context.Response.StatusCode = 500;
-            logger.LogError("{Url}, dns provider is not supported", context.Request.GetDisplayUrl());
-            return;
-        }
 
+        var provider = providerFactory.Create(config.Provider);
         List<SubDomainRecord> records;
         try
         {
@@ -171,7 +181,7 @@ public class Apis
             return;
         }
 
-        if (records == null || records.Count == 0)
+        if (records.Count == 0)
         {
             if (!provider.AddRecord(config, 5, 600, "A", ip, hostname, domain))
             {

@@ -22,9 +22,19 @@ public static class Program
         });
 
         var app = builder.Build();
-        app.MapGet("/info", Apis.GetInfo);
-        app.MapGet("/ip", Apis.GetIp);
-        app.MapGet("/update", Apis.Update);
+        app.MapGet("/info", DnsApiHandlers.GetInfo);
+        app.MapGet("/ip", DnsApiHandlers.GetIp);
+        app.MapGet("/update", DnsApiHandlers.Update);
+
+        app.UseExceptionHandler(exceptionHandlerApp =>
+        {
+            exceptionHandlerApp.Run(async context =>
+            {
+                context.Response.StatusCode = 500;
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsJsonAsync(new { error = "Internal server error" });
+            });
+        });
 
         app.Run();
         Console.WriteLine("Bye!");
